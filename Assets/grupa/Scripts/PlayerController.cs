@@ -1,92 +1,123 @@
 using UnityEngine;
 
-
 namespace grupa
 {    
-public class NewMonoBehaviourScript : MonoBehaviour
-{
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    [Header( "Movement parameters" )]
-    [Range( 0.1f, 17.0f )] [SerializeField] private float moveSpeed = 0.6f;
-    [Range( 0.1f, 17.0f )] [SerializeField] private float jumpForce = 6.0f;
-    [SerializeField] private LayerMask groundLayer;
-    private Animator animator;
-    private bool isRunning = false;
-    private SpriteRenderer spriteRenderer;
-
-    const float rayLength = 1.5f;
-
-    private Rigidbody2D rb2D;
-    void Start()
+    public class NewMonoBehaviourScript : MonoBehaviour
     {
-        
-    }
+        [Header("Movement parameters")]
+        [Range(0.1f, 17.0f)] [SerializeField] private float moveSpeed = 0.6f;
+        [Range(0.1f, 17.0f)] [SerializeField] private float jumpForce = 6.0f;
+        [SerializeField] private LayerMask groundLayer;
+        private Animator animator;
+        private bool isRunning = false;
+        private SpriteRenderer spriteRenderer;
+        private Vector2 startPosition;
+        private int lives = 3;
 
-    // Update is called once per frame
-    void Update()
-    {
-        isRunning = false;
-        if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D))
+        const float rayLength = 1.5f;
+
+        private Rigidbody2D rb2D;
+
+        void Start()
         {
-            isRunning = true;
-            transform.Translate( Time.deltaTime * moveSpeed, 0.0f, 0.0f, Space.World );
-            spriteRenderer.flipX = false;
+            
         }
-        else if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A))
-        {
-            isRunning = true;
-            transform.Translate( -Time.deltaTime * moveSpeed, 0.0f, 0.0f, Space.World );
-            spriteRenderer.flipX = true;
 
+        void Update()
+        {
+            isRunning = false;
+            if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D))
+            {
+                isRunning = true;
+                transform.Translate(Time.deltaTime * moveSpeed, 0.0f, 0.0f, Space.World);
+                spriteRenderer.flipX = false;
+            }
+            else if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A))
+            {
+                isRunning = true;
+                transform.Translate(-Time.deltaTime * moveSpeed, 0.0f, 0.0f, Space.World);
+                spriteRenderer.flipX = true;
             }
             if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space))
-        {
-            Jump();
+            {
+                Jump();
+            }
+
+            Debug.DrawRay(transform.position, Vector2.down * rayLength, Color.white, 0.33f, false);
+
+            animator.SetBool("isGrounded", IsGrounded());
+            animator.SetBool("isRunning", isRunning);
         }
 
-        Debug.DrawRay(transform.position, Vector2.down * rayLength, Color.white, 0.33f, false);
-
-        animator.SetBool("isGrounded", IsGrounded());
-        animator.SetBool("isRunning", isRunning);
-    }
-
-    void Awake()
-    {
-        rb2D = GetComponent<Rigidbody2D>();
-        animator = GetComponent<Animator>();
-        spriteRenderer = GetComponent<SpriteRenderer>();
-    }
-
-    bool IsGrounded()
-    {
-        return Physics2D.Raycast(this.transform.position, Vector2.down, rayLength, groundLayer.value);
-    }
-
-    void Jump()
-    {        
-        if(IsGrounded())
+        void Awake()
         {
-            Debug.Log("Jumping");
-            rb2D.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            rb2D = GetComponent<Rigidbody2D>();
+            animator = GetComponent<Animator>();
+            spriteRenderer = GetComponent<SpriteRenderer>();
+            startPosition = transform.position;
         }
-    }
 
-    void OnTriggerEnter2D(Collider2D col)
-    {
-        if (col.CompareTag("LevelExit"))
+        bool IsGrounded()
         {
-            Debug.Log("Game Over");
+            return Physics2D.Raycast(this.transform.position, Vector2.down, rayLength, groundLayer.value);
         }
-        if (col.CompareTag("LevelFall"))
-        {
-            Debug.Log("Fell off the map");
+
+        void Jump()
+        {        
+            if (IsGrounded())
+            {
+                Debug.Log("Jumping");
+                rb2D.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            }
         }
-        if (col.CompareTag("Bonus"))
+
+        void OnTriggerEnter2D(Collider2D col)
         {
+            if (col.CompareTag("LevelExit"))
+            {
+                Debug.Log("Level Completed!");
+            }
+            if (col.CompareTag("LevelFall"))
+            {
+                lives--;
+                Debug.LogFormat("Fell off the map! Remaining lives: {0}", lives);
+                transform.position = startPosition;
+                rb2D.linearVelocity = Vector2.zero;
+                rb2D.angularVelocity = 0.0f;
+            }
+            if (col.CompareTag("Bonus"))
+            {
                 Debug.Log("Bonusik");
                 col.gameObject.SetActive(false);
+            }
+            if (col.CompareTag("Heart"))
+            {
+                lives++;
+                Debug.LogFormat("Extra life! Remaining lives: {0}", lives);
+                col.gameObject.SetActive(false);
+            }
+            if (col.CompareTag("Enemy"))
+            {
+                if (transform.position.y > col.gameObject.transform.position.y)
+                {
+                    Debug.Log("Killed an enemy");
+                }
+                else
+                {
+                    lives--;
+                    transform.position = startPosition;
+                    rb2D.linearVelocity = Vector2.zero;
+                    rb2D.angularVelocity = 0.0f;
+                    if (lives <= 0)
+                    {
+                        Debug.Log("Game Over");
+                    }
+                    else
+                    {
+                        Debug.LogFormat("Lost a life! Remaining lives: {0}", lives);
+                    }
+                }
+            }
         }
     }
-}
-
 }
