@@ -1,4 +1,3 @@
-// Imię Nazwisko
 using UnityEngine;
 
 namespace grupa
