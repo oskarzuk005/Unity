@@ -1,3 +1,4 @@
+// Imię Nazwisko
 using UnityEngine;
 
 namespace grupa
@@ -25,6 +26,11 @@ namespace grupa
 
         void Update()
         {
+            if (GameManager.instance.currentGameState != GameState.GS_GAME)
+            {
+                return;
+            }
+
             isRunning = false;
             if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D))
             {
@@ -76,18 +82,27 @@ namespace grupa
             if (col.CompareTag("LevelExit"))
             {
                 Debug.Log("Level Completed!");
+                GameManager.instance.LevelCompleted();
             }
             if (col.CompareTag("LevelFall"))
             {
                 lives--;
-                Debug.LogFormat("Fell off the map! Remaining lives: {0}", lives);
                 transform.position = startPosition;
                 rb2D.linearVelocity = Vector2.zero;
                 rb2D.angularVelocity = 0.0f;
+                if (lives <= 0)
+                {
+                    Debug.Log("Game Over");
+                    GameManager.instance.GameOver();
+                }
+                else
+                {
+                    Debug.LogFormat("Fell off the map! Remaining lives: {0}", lives);
+                }
             }
             if (col.CompareTag("Bonus"))
             {
-                Debug.Log("Bonusik");
+                GameManager.instance.AddPoints(10);
                 col.gameObject.SetActive(false);
             }
             if (col.CompareTag("Heart"))
@@ -111,6 +126,7 @@ namespace grupa
                     if (lives <= 0)
                     {
                         Debug.Log("Game Over");
+                        GameManager.instance.GameOver();
                     }
                     else
                     {
